@@ -1,0 +1,56 @@
+name,company_type,ats,board_token,careers_url,workday_tenant,workday_site,notes
+OpenAI,AI,ashby,openai,https://jobs.ashbyhq.com/openai,,,Strategic AI lab and product company
+Anthropic,AI,greenhouse,anthropic,https://job-boards.greenhouse.io/anthropic,,,AI safety and frontier model company
+Perplexity,AI,ashby,perplexity,https://jobs.ashbyhq.com/perplexity,,,AI search company
+Harvey,AI,ashby,harvey,https://jobs.ashbyhq.com/harvey,,,AI legal technology company
+ElevenLabs,AI,ashby,elevenlabs,https://jobs.ashbyhq.com/elevenlabs,,,AI audio company
+Runway,AI,ashby,runway,https://jobs.ashbyhq.com/runway,,,AI video company
+xAI,AI,greenhouse,xai,https://job-boards.greenhouse.io/xai,,,Frontier AI lab and platform company
+Mistral AI,AI,lever,mistral,https://jobs.lever.co/mistral,,,Frontier AI model company
+Cohere,AI,ashby,cohere,https://jobs.ashbyhq.com/cohere,,,Enterprise AI model company
+CoreWeave,AI,greenhouse,coreweave,https://job-boards.greenhouse.io/coreweave,,,AI cloud infrastructure company
+Lambda,AI,ashby,lambda,https://jobs.ashbyhq.com/lambda,,,AI cloud and GPU infrastructure company
+Together AI,AI,greenhouse,togetherai,https://job-boards.greenhouse.io/togetherai,,,AI infrastructure and model platform
+Modal,AI,ashby,modal,https://jobs.ashbyhq.com/modal,,,AI developer infrastructure company
+Writer,AI,ashby,writer,https://jobs.ashbyhq.com/writer,,,Enterprise generative AI company
+Google DeepMind,AI,greenhouse,deepmind,https://job-boards.greenhouse.io/deepmind,,,Frontier AI research organization
+Waymo,AI,greenhouse,waymo,https://job-boards.greenhouse.io/waymo,,,Autonomous driving AI company
+OpenArt,AI,ashby,openart,https://jobs.ashbyhq.com/openart,,,AI creative tools company
+Crusoe,AI,ashby,crusoe,https://jobs.ashbyhq.com/crusoe,,,AI cloud infrastructure company
+Scale AI,AI,greenhouse,scaleai,https://job-boards.greenhouse.io/scaleai,,,AI data platform company
+Applied Intuition,AI,greenhouse,appliedintuition,https://job-boards.greenhouse.io/appliedintuition,,,Autonomy and AI infrastructure
+Anduril,AI,greenhouse,andurilindustries,https://job-boards.greenhouse.io/andurilindustries,,,Defense technology and AI
+Databricks,HighGrowthTech,greenhouse,databricks,https://job-boards.greenhouse.io/databricks,,,Data and AI platform
+Stripe,HighGrowthTech,greenhouse,stripe,https://job-boards.greenhouse.io/stripe,,,Payments platform with AI-heavy product work
+Figma,HighGrowthTech,greenhouse,figma,https://job-boards.greenhouse.io/figma,,,Design platform with AI features
+Datadog,HighGrowthTech,greenhouse,datadog,https://job-boards.greenhouse.io/datadog,,,Cloud monitoring and AI operations
+MongoDB,HighGrowthTech,greenhouse,mongodb,https://job-boards.greenhouse.io/mongodb,,,Data platform company
+Reddit,HighGrowthTech,greenhouse,reddit,https://job-boards.greenhouse.io/reddit,,,Consumer platform with AI investments
+Roblox,HighGrowthTech,greenhouse,roblox,https://job-boards.greenhouse.io/roblox,,,Large-scale platform and AI creation tools
+Notion,HighGrowthTech,ashby,notion,https://jobs.ashbyhq.com/notion,,,Productivity platform with AI features
+Vercel,HighGrowthTech,greenhouse,vercel,https://job-boards.greenhouse.io/vercel,,,Developer platform with AI application infrastructure
+Ramp,HighGrowthTech,ashby,ramp,https://jobs.ashbyhq.com/ramp,,,Finance automation platform with AI features
+Cloudflare,HighGrowthTech,greenhouse,cloudflare,https://job-boards.greenhouse.io/cloudflare,,,Internet infrastructure and AI platform company
+Asana,HighGrowthTech,greenhouse,asana,https://job-boards.greenhouse.io/asana,,,Work management platform with AI features
+Okta,HighGrowthTech,greenhouse,okta,https://job-boards.greenhouse.io/okta,,,Identity platform with AI security investments
+Airbnb,HighGrowthTech,greenhouse,airbnb,https://job-boards.greenhouse.io/airbnb,,,Large consumer marketplace with AI product investments
+Instacart,HighGrowthTech,greenhouse,instacart,https://job-boards.greenhouse.io/instacart,,,Consumer marketplace with AI product investments
+Zapier,HighGrowthTech,ashby,zapier,https://jobs.ashbyhq.com/zapier,,,Automation platform with AI workflow features
+NVIDIA,Fortune500_AI,workday,,https://nvidia.wd5.myworkdayjobs.com/en-US/NVIDIAExternalCareerSite,nvidia,NVIDIAExternalCareerSite,Fortune 500 AI infrastructure leader
+Microsoft,Fortune500_AI,generic,,https://jobs.careers.microsoft.com/global/en/search?q=recruit,,,Fortune 500 AI platform company
+Amazon,Fortune500_AI,generic,,https://www.amazon.jobs/en/search?base_query=recruit,,,Fortune 500 cloud and AI company
+Meta,Fortune500_AI,generic,,https://www.metacareers.com/jobs/?q=recruit,,,Fortune 500 AI and social platform company
+Google,Fortune500_AI,generic,,https://www.google.com/about/careers/applications/jobs/results/?q=recruit,,,Fortune 500 AI platform company
+Apple,Fortune500_AI,generic,,https://jobs.apple.com/en-us/search?search=recruit,,,Fortune 500 device and AI company
+Salesforce,Fortune500_AI,generic,,https://careers.salesforce.com/en/jobs/?search=recruit,,,Fortune 500 enterprise software and AI company
+Oracle,Fortune500_AI,generic,,https://careers.oracle.com/jobs/#en/sites/jobsearch/requisitions?keyword=recruit,,,Fortune 500 cloud and AI company
+IBM,Fortune500_AI,generic,,https://www.ibm.com/careers/search?field_keyword_18[0]=recruit,,,Fortune 500 enterprise AI company
+Adobe,Fortune500_AI,generic,,https://careers.adobe.com/us/en/search-results?keywords=recruit,,,Fortune 500 creative software and AI company
+AMD,Fortune500_AI,generic,,https://careers.amd.com/careers-home/jobs?keywords=recruit,,,Fortune 500 AI chip company
+Intel,Fortune500_AI,generic,,https://jobs.intel.com/en/search-jobs/recruit/41147/1,,,Fortune 500 semiconductor and AI company
+Cisco,Fortune500_AI,generic,,https://jobs.cisco.com/jobs/SearchJobs/recruit,,,Fortune 500 networking and AI infrastructure company
+ServiceNow,Fortune500_AI,smartrecruiters,ServiceNow,https://careers.smartrecruiters.com/ServiceNow,,,Fortune 500 enterprise AI workflow company
+Snowflake,Fortune500_AI,generic,,https://careers.snowflake.com/us/en/search-results?keywords=recruit,,,Large data and AI platform company
+Palantir,Fortune500_AI,generic,,https://www.palantir.com/careers/jobs/?search=recruit,,,Large AI and data platform company
+Tesla,Fortune500_AI,generic,,https://www.tesla.com/careers/search/?query=recruit,,,Fortune 500 autonomy and AI company
+Uber,Fortune500_AI,generic,,https://www.uber.com/us/en/careers/list/?query=recruit,,,Large mobility platform with AI investments
