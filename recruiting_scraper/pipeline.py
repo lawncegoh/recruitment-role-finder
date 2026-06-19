@@ -85,7 +85,7 @@ def run_scrape(
     for job in deduped:
         if job.role_score < min_score:
             continue
-        if not matches_location(job.location, locations):
+        if not matches_location(f"{job.location} {job.remote_status}", locations):
             continue
         rows.append(job.as_dict())
 
@@ -96,4 +96,3 @@ def run_scrape(
 
     errors_df = pd.DataFrame(errors)
     return df, errors_df
-

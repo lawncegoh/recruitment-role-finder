@@ -47,10 +47,10 @@ def main() -> None:
         )
         location_filter = st.text_input(
             "Location contains",
-            value="Singapore",
+            value="Singapore, Remote",
             placeholder="Singapore, APAC, Remote",
             help="Comma-separated. Leave blank for all locations.",
-            key="location_filter_v2",
+            key="location_filter_v3",
         )
         fetch_descriptions = st.checkbox(
             "Fetch job descriptions",
