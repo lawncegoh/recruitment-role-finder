@@ -143,6 +143,42 @@ def send_telegram_photo(token: str, chat_id: str, photo_path: Path, caption: str
     response.raise_for_status()
 
 
+def send_telegram_message(token: str, chat_id: str, text: str) -> None:
+    url = f"https://api.telegram.org/bot{token}/sendMessage"
+    response = requests.post(
+        url,
+        data={
+            "chat_id": chat_id,
+            "text": text,
+            "disable_web_page_preview": True,
+        },
+        timeout=30,
+    )
+    response.raise_for_status()
+
+
+def make_text_summary(rows: List[Dict[str, str]], total_roles: int, company_count: int, errors: int) -> str:
+    lines = [
+        f"Daily recruiting scan: {total_roles} matching roles across {company_count} companies.",
+        "Filters: Singapore or Remote; excludes sourcer, coordinator, HRBP, people partner.",
+    ]
+    if errors:
+        lines.append(f"Note: {errors} source pages were blocked or unavailable.")
+
+    if rows:
+        lines.append("")
+        lines.append("Top matches:")
+        for idx, row in enumerate(rows[:10], start=1):
+            lines.append(f"{idx}. {row['company']} - {row['title']}")
+            lines.append(f"   {row['location']}")
+            lines.append(f"   {row['url']}")
+    else:
+        lines.append("")
+        lines.append("No matching roles found today.")
+
+    return "\n".join(lines)
+
+
 def main() -> None:
     load_env(ROOT / ".env.telegram")
     token = os.environ.get("TELEGRAM_BOT_TOKEN")
@@ -183,14 +219,22 @@ def main() -> None:
         company_count=0 if df.empty else int(df["company"].nunique()),
         errors=len(errors),
     )
-    caption = (
-        f"Daily recruiting scan: {len(df)} matching roles across "
-        f"{0 if df.empty else int(df['company'].nunique())} companies."
+    company_count = 0 if df.empty else int(df["company"].nunique())
+    text_summary = make_text_summary(
+        rows,
+        total_roles=len(df),
+        company_count=company_count,
+        errors=len(errors),
     )
-    send_telegram_photo(token, chat_id, photo_path, caption)
+    photo_caption = (
+        f"Screenshot version: {len(df)} matching roles across "
+        f"{company_count} companies."
+    )
+
+    send_telegram_message(token, chat_id, text_summary)
+    send_telegram_photo(token, chat_id, photo_path, photo_caption)
     print(photo_path)
 
 
 if __name__ == "__main__":
     main()
-
