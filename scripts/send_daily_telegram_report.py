@@ -3,10 +3,11 @@ from __future__ import annotations
 import os
 import sys
 import textwrap
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Dict, List
 
+import pandas as pd
 import requests
 from PIL import Image, ImageDraw, ImageFont
 
@@ -15,6 +16,8 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from recruiting_scraper.pipeline import load_companies, run_scrape  # noqa: E402
+
+COMPARE_COLUMNS = ["company", "title", "location", "remote_status", "job_url"]
 
 
 def load_env(path: Path) -> None:
@@ -133,50 +136,36 @@ def make_report_image(rows: List[Dict[str, str]], total_roles: int, company_coun
 
 def send_telegram_photo(token: str, chat_id: str, photo_path: Path, caption: str) -> None:
     url = f"https://api.telegram.org/bot{token}/sendPhoto"
+    data = {"chat_id": chat_id}
+    if caption:
+        data["caption"] = caption
     with photo_path.open("rb") as photo:
         response = requests.post(
             url,
-            data={"chat_id": chat_id, "caption": caption},
+            data=data,
             files={"photo": photo},
             timeout=45,
         )
     response.raise_for_status()
 
 
-def send_telegram_message(token: str, chat_id: str, text: str) -> None:
-    url = f"https://api.telegram.org/bot{token}/sendMessage"
-    response = requests.post(
-        url,
-        data={
-            "chat_id": chat_id,
-            "text": text,
-            "disable_web_page_preview": True,
-        },
-        timeout=30,
-    )
-    response.raise_for_status()
+def comparable_jobs(df: pd.DataFrame) -> List[tuple[str, ...]]:
+    cols = [column for column in COMPARE_COLUMNS if column in df.columns]
+    if not cols:
+        return []
+
+    comparable = df[cols].fillna("").astype(str)
+    jobs = []
+    for record in comparable.to_dict("records"):
+        jobs.append(tuple(record[column].strip().lower() for column in cols))
+    return sorted(jobs)
 
 
-def make_text_summary(rows: List[Dict[str, str]], total_roles: int, company_count: int, errors: int) -> str:
-    lines = [
-        f"Daily recruiting scan: {total_roles} matching roles across {company_count} companies.",
-        "Filters: Singapore or Remote; excludes sourcer, coordinator, HRBP, people partner.",
-    ]
-    if errors:
-        lines.append(f"Note: {errors} source pages were blocked or unavailable.")
-
-    if rows:
-        lines.append("")
-        lines.append("Top matches:")
-        for idx, row in enumerate(rows[:10], start=1):
-            lines.append(f"{idx}. {row['company']} - {row['title']}")
-            lines.append(f"   {row['location']}")
-            lines.append(f"   {row['url']}")
-    else:
-        lines.append("")
-        lines.append("No matching roles found today.")
-
-    return "\n".join(lines)
+def is_same_as_yesterday(df: pd.DataFrame, yesterday_path: Path) -> bool:
+    if not yesterday_path.exists():
+        return False
+    previous_df = pd.read_csv(yesterday_path)
+    return comparable_jobs(df) == comparable_jobs(previous_df)
 
 
 def main() -> None:
@@ -209,8 +198,11 @@ def main() -> None:
             }
         )
 
-    csv_path = ROOT / "reports" / f"recruiting_jobs_{datetime.now().strftime('%Y-%m-%d')}.csv"
+    today = datetime.now()
+    csv_path = ROOT / "reports" / f"recruiting_jobs_{today.strftime('%Y-%m-%d')}.csv"
+    yesterday_path = ROOT / "reports" / f"recruiting_jobs_{(today - timedelta(days=1)).strftime('%Y-%m-%d')}.csv"
     csv_path.parent.mkdir(parents=True, exist_ok=True)
+    same_as_yesterday = is_same_as_yesterday(df, yesterday_path)
     df.to_csv(csv_path, index=False)
 
     photo_path = make_report_image(
@@ -219,19 +211,7 @@ def main() -> None:
         company_count=0 if df.empty else int(df["company"].nunique()),
         errors=len(errors),
     )
-    company_count = 0 if df.empty else int(df["company"].nunique())
-    text_summary = make_text_summary(
-        rows,
-        total_roles=len(df),
-        company_count=company_count,
-        errors=len(errors),
-    )
-    photo_caption = (
-        f"Screenshot version: {len(df)} matching roles across "
-        f"{company_count} companies."
-    )
-
-    send_telegram_message(token, chat_id, text_summary)
+    photo_caption = "same as yesterday" if same_as_yesterday else ""
     send_telegram_photo(token, chat_id, photo_path, photo_caption)
     print(photo_path)
 
