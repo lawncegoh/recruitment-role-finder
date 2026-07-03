@@ -5,7 +5,7 @@ import sys
 import textwrap
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 import pandas as pd
 import requests
@@ -38,7 +38,15 @@ def font(path: str, size: int):
         return ImageFont.load_default()
 
 
-def make_report_image(rows: List[Dict[str, str]], total_roles: int, company_count: int, errors: int) -> Path:
+def make_report_image(
+    rows: List[Dict[str, str]],
+    total_roles: int,
+    company_count: int,
+    errors: int,
+    new_count: int,
+    removed_rows: List[Dict[str, str]],
+    has_yesterday: bool,
+) -> Path:
     out_dir = ROOT / "reports"
     out_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y-%m-%d")
@@ -48,15 +56,18 @@ def make_report_image(rows: List[Dict[str, str]], total_roles: int, company_coun
     font_sub = font("/System/Library/Fonts/Supplemental/Arial.ttf", 20)
     font_header = font("/System/Library/Fonts/Supplemental/Arial Bold.ttf", 18)
     font_cell = font("/System/Library/Fonts/Supplemental/Arial.ttf", 17)
+    font_cell_bold = font("/System/Library/Fonts/Supplemental/Arial Bold.ttf", 17)
     font_small = font("/System/Library/Fonts/Supplemental/Arial.ttf", 14)
 
     width = 1700
     margin = 42
     line_h = 23
-    header_h = 132
+    header_h = 164 if has_yesterday else 132
     row_h = 88
+    removed_count = min(5, len(removed_rows))
+    removed_h = 0 if not removed_rows else 76 + removed_count * 52
     footer_h = 78
-    height = header_h + row_h * max(1, len(rows)) + footer_h
+    height = header_h + row_h * max(1, len(rows)) + removed_h + footer_h
 
     img = Image.new("RGB", (width, height), "#f7f8fa")
     draw = ImageDraw.Draw(img)
@@ -75,6 +86,15 @@ def make_report_image(rows: List[Dict[str, str]], total_roles: int, company_coun
         f"{datetime.now().strftime('%Y-%m-%d')}"
     )
     draw.text((margin, 84), summary, fill="#4b5563", font=font_sub)
+    if has_yesterday:
+        removed_count_text = len(removed_rows)
+        if new_count or removed_count_text:
+            change_text = f"Changed vs yesterday: +{new_count} new, -{removed_count_text} removed"
+            change_fill = "#166534"
+        else:
+            change_text = "Same as yesterday"
+            change_fill = "#4b5563"
+        draw.text((margin, 114), change_text, fill=change_fill, font=font_sub)
 
     x_company = margin
     x_title = 230
@@ -95,13 +115,20 @@ def make_report_image(rows: List[Dict[str, str]], total_roles: int, company_coun
     y += 42
 
     for idx, row in enumerate(rows):
+        is_new = row.get("status") == "NEW"
+        row_fill = "#ecfdf3" if is_new else "#fbfcfe"
         if idx % 2 == 1:
-            draw.rectangle((margin, y - 12, width - margin, y + row_h - 16), fill="#fbfcfe")
+            draw.rectangle((margin, y - 12, width - margin, y + row_h - 16), fill=row_fill)
+        elif is_new:
+            draw.rectangle((margin, y - 12, width - margin, y + row_h - 16), fill=row_fill)
 
         draw.text((x_company, y), row["company"][:20], fill="#111827", font=font_cell)
+        if is_new:
+            draw.rounded_rectangle((x_company, y + 28, x_company + 48, y + 50), radius=5, fill="#16a34a")
+            draw.text((x_company + 9, y + 31), "NEW", fill="white", font=font_small)
 
         for j, line in enumerate(textwrap.wrap(row["title"], width=52)[:2]):
-            draw.text((x_title, y + j * line_h), line, fill="#111827", font=font_cell)
+            draw.text((x_title, y + j * line_h), line, fill="#111827", font=font_cell_bold if is_new else font_cell)
 
         for j, line in enumerate(textwrap.wrap(row["location"], width=42)[:2]):
             draw.text((x_location, y + j * line_h), line, fill="#374151", font=font_cell)
@@ -115,6 +142,21 @@ def make_report_image(rows: List[Dict[str, str]], total_roles: int, company_coun
 
     if not rows:
         draw.text((margin, y), "No matching roles found today.", fill="#111827", font=font_cell)
+        y += row_h
+
+    if removed_rows:
+        y += 8
+        draw.rectangle((margin, y, width - margin, y + 38), fill="#fff7ed")
+        draw.text((margin + 12, y + 9), "Removed since yesterday", fill="#9a3412", font=font_header)
+        y += 52
+        for row in removed_rows[:5]:
+            company = row["company"][:22]
+            title = row["title"]
+            location = row["location"]
+            draw.text((margin, y), company, fill="#7c2d12", font=font_cell_bold)
+            draw.text((x_title, y), textwrap.shorten(title, width=58, placeholder="..."), fill="#7c2d12", font=font_cell)
+            draw.text((x_location, y), textwrap.shorten(location, width=48, placeholder="..."), fill="#9a3412", font=font_cell)
+            y += 52
 
     footer_y = height - footer_h + 16
     note = (
@@ -161,11 +203,46 @@ def comparable_jobs(df: pd.DataFrame) -> List[tuple[str, ...]]:
     return sorted(jobs)
 
 
-def is_same_as_yesterday(df: pd.DataFrame, yesterday_path: Path) -> bool:
+def normalize_value(value: object) -> str:
+    if pd.isna(value):
+        return ""
+    return str(value).strip().lower()
+
+
+def row_key(row: pd.Series) -> tuple[str, ...]:
+    return tuple(normalize_value(row.get(column)) for column in COMPARE_COLUMNS)
+
+
+def display_location(row: pd.Series) -> str:
+    location = "" if pd.isna(row.get("location")) else str(row.get("location") or "")
+    remote = "" if pd.isna(row.get("remote_status")) else str(row.get("remote_status") or "")
+    if not remote or normalize_value(remote) == normalize_value(location):
+        return location
+    return f"{location} ({remote})"
+
+
+def load_yesterday(yesterday_path: Path) -> Optional[pd.DataFrame]:
     if not yesterday_path.exists():
-        return False
-    previous_df = pd.read_csv(yesterday_path)
-    return comparable_jobs(df) == comparable_jobs(previous_df)
+        return None
+    return pd.read_csv(yesterday_path)
+
+
+def removed_job_rows(previous_df: Optional[pd.DataFrame], current_keys: set[tuple[str, ...]]) -> List[Dict[str, str]]:
+    if previous_df is None:
+        return []
+
+    rows: List[Dict[str, str]] = []
+    for _, row in previous_df.iterrows():
+        if row_key(row) in current_keys:
+            continue
+        rows.append(
+            {
+                "company": str(row.get("company") or ""),
+                "title": str(row.get("title") or ""),
+                "location": display_location(row),
+            }
+        )
+    return rows
 
 
 def main() -> None:
@@ -184,25 +261,29 @@ def main() -> None:
         max_jobs_per_company=100,
     )
 
-    rows: List[Dict[str, str]] = []
-    for _, row in df.head(16).iterrows():
-        remote = row.get("remote_status") or ""
-        location = row.get("location") or ""
-        rows.append(
-            {
-                "company": str(row.get("company") or ""),
-                "title": str(row.get("title") or ""),
-                "location": location if not remote else f"{location} ({remote})",
-                "posted": str(row.get("posted_date") or "")[:10],
-                "url": str(row.get("job_url") or ""),
-            }
-        )
-
     today = datetime.now()
     csv_path = ROOT / "reports" / f"recruiting_jobs_{today.strftime('%Y-%m-%d')}.csv"
     yesterday_path = ROOT / "reports" / f"recruiting_jobs_{(today - timedelta(days=1)).strftime('%Y-%m-%d')}.csv"
     csv_path.parent.mkdir(parents=True, exist_ok=True)
-    same_as_yesterday = is_same_as_yesterday(df, yesterday_path)
+    previous_df = load_yesterday(yesterday_path)
+    previous_keys = set(comparable_jobs(previous_df)) if previous_df is not None else set()
+    current_keys = set(comparable_jobs(df))
+    same_as_yesterday = previous_df is not None and current_keys == previous_keys
+    removed_rows = removed_job_rows(previous_df, current_keys)
+
+    rows: List[Dict[str, str]] = []
+    for _, row in df.head(16).iterrows():
+        rows.append(
+            {
+                "company": str(row.get("company") or ""),
+                "title": str(row.get("title") or ""),
+                "location": display_location(row),
+                "posted": str(row.get("posted_date") or "")[:10],
+                "url": str(row.get("job_url") or ""),
+                "status": "NEW" if previous_df is not None and row_key(row) not in previous_keys else "",
+            }
+        )
+
     df.to_csv(csv_path, index=False)
 
     photo_path = make_report_image(
@@ -210,6 +291,9 @@ def main() -> None:
         total_roles=len(df),
         company_count=0 if df.empty else int(df["company"].nunique()),
         errors=len(errors),
+        new_count=len(current_keys - previous_keys) if previous_df is not None else 0,
+        removed_rows=removed_rows,
+        has_yesterday=previous_df is not None,
     )
     photo_caption = "same as yesterday" if same_as_yesterday else ""
     send_telegram_photo(token, chat_id, photo_path, photo_caption)
